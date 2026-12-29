@@ -493,14 +493,8 @@ function controlarMotor(comando) {
         return;
     }
 
-    // 🤖 Alternar para modo automático
-    if (comando === 'auto') {
-        if (bloqueioSegurancaAtivo) {
-            acaoAposDesbloqueio = 'auto';
-            enviarComandoMotor('desbloquear');
-        } else {
-            enviarComandoMotor('auto');
-        }
+    if (comando === 'auto' || comando === 'manual') {
+        solicitarModo(comando);
         return;
     }
 
@@ -516,6 +510,19 @@ function controlarMotor(comando) {
 
 function alternarMotor() {
     controlarMotor(motorEstado === 'on' ? 'off' : 'on');
+}
+
+function solicitarModo(modo) {
+    if (comandoPendenteId) {
+        showToast('Aguarde a confirmação do pedido anterior.', 'warning');
+        return;
+    }
+    if (bloqueioSegurancaAtivo && modo === 'auto') {
+        acaoAposDesbloqueio = 'auto';
+        enviarComandoMotor('desbloquear');
+        return;
+    }
+    enviarComandoMotor(modo);
 }
 
 function enviarComandoMotor(acao) {
@@ -605,16 +612,7 @@ function atualizarUIModo() {
  * Alterna entre modo automático e manual
  */
 function toggleAutoMode() {
-    if (autoMode) {
-        enviarComandoMotor('manual');
-    } else {
-        if (bloqueioSegurancaAtivo) {
-            acaoAposDesbloqueio = 'auto';
-            enviarComandoMotor('desbloquear');
-        } else {
-            enviarComandoMotor('auto');
-        }
-    }
+    solicitarModo(autoMode ? 'manual' : 'auto');
 }
 
 // ============================================================
