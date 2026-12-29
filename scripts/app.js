@@ -55,6 +55,9 @@ let autoMode = false;                 // Modo automático ativo?
 let motorStartTime = 0;               // Timestamp de início do motor
 let ultimoComandoAuto = null;         // Último comando automático enviado
 let timeoutAutoDesliga = null;        // ID do timeout de auto-desligamento
+let ultimoResultadoComandoExibido = '';
+let comandoPendenteId = '';
+let timeoutConfirmacaoComando = null;
 
 // 📊 Sensores
 let lastUpdateTime = 0;               // Última vez que dados foram recebidos
@@ -223,24 +226,17 @@ function iniciarFirebase() {
         messaging = firebase.messaging();
         console.log('✅ Firebase conectado');
 
-        // Listener para dados de sensores
-        database.ref('sensores').on('value', (snapshot) => {
+        database.ref('estado').on('value', (snapshot) => {
             const dados = snapshot.val();
             if (dados) {
-                atualizarDadosFirebase(dados);
+                atualizarEstadoFirebase(dados);
                 lastUpdateTime = Date.now();
             }
         });
 
-        database.ref('configuracoes/modo').on('value', (snapshot) => {
+        database.ref('telemetria').on('value', (snapshot) => {
             const modo = snapshot.val();
-            if (modo !== 'auto' && modo !== 'manual') return;
-
-            autoMode = modo === 'auto';
-            if (lastUpdateTime > 0 && !esp32Offline) {
-                atualizarUIMotor(motorEstado, autoMode);
-            }
-            atualizarUIModo();
+            if (modo) atualizarDadosFirebase(modo);
         });
 
         // Verifica desconexão periódica
@@ -353,17 +349,6 @@ function atualizarDadosFirebase(dados) {
     esp32Offline = false;
     lastUpdateTime = Date.now();
 
-    const motorInfo = dados.motor && typeof dados.motor === 'object' ? dados.motor : null;
-    const motorValue = motorInfo ? motorInfo.motor : dados.motor;
-    const modoValue = typeof motorInfo?.modo === 'string' ? motorInfo.modo : dados.modo;
-    if (modoValue === 'auto' || modoValue === 'manual') {
-        autoMode = modoValue === 'auto';
-    }
-    if (typeof motorValue === 'boolean') {
-        motorEstado = motorValue ? 'on' : 'off';
-        atualizarUIMotor(motorEstado, autoMode);
-    }
-
     // Atualiza temperatura
     if (dados.temperatura !== undefined && dados.temperatura !== null) {
         let temp = parseFloat(dados.temperatura);
@@ -388,8 +373,8 @@ function atualizarDadosFirebase(dados) {
     }
 
     // Atualiza humidade do ar
-    if (dados.humidade !== undefined && dados.humidade !== null) {
-        let hum = parseFloat(dados.humidade);
+    if (dados.humidadeAr !== undefined && dados.humidadeAr !== null) {
+        let hum = parseFloat(dados.humidadeAr);
         if (!isNaN(hum)) {
             setSensorValue('humValue', hum);
             document.getElementById('humProgress').style.width = hum + '%';
@@ -406,9 +391,9 @@ function atualizarDadosFirebase(dados) {
         }
     }
 
-    // Atualiza humidade do solo e controla automação
-    if (dados.solo !== undefined && dados.solo !== null) {
-        let solo = parseFloat(dados.solo);
+    // Atualiza leitura RAW do solo
+    if (dados.soloRaw !== undefined && dados.soloRaw !== null) {
+        let solo = parseFloat(dados.soloRaw);
         if (!isNaN(solo)) {
             setSensorValue('soilValue', solo);
             document.getElementById('soilProgress').style.width = solo + '%';
@@ -423,24 +408,6 @@ function atualizarDadosFirebase(dados) {
                 }
             });
             
-            // 🤖 Lógica de automação - SÓ DECIDE LIGAR/DESLIGAR
-            if (autoMode) {
-                // Regra solicitada: ligar se solo < limiteSeco (padrão 30%),
-                // desligar caso contrário (>= limiteSeco)
-                const limiteSeco = parseInt(document.getElementById('limiteSeco')?.value || 30);
-                const motorLigadoAtual = document.getElementById('motorStatusDisplay').textContent.includes('Ligado');
-
-                // Solo seco: DECIDIR ligar motor (se ainda não está ligado)
-                if (solo < limiteSeco && !motorLigadoAtual && ultimoComandoAuto !== 'on') {
-                    acionarMotorAutomatico('on');
-                    ultimoComandoAuto = 'on';
-                }
-                // Solo >= limiteSeco: DECIDIR desligar motor (se ainda não está desligado)
-                else if (solo >= limiteSeco && motorLigadoAtual && ultimoComandoAuto !== 'off') {
-                    acionarMotorAutomatico('off');
-                    ultimoComandoAuto = 'off';
-                }
-            }
         }
     }
 
@@ -463,6 +430,27 @@ function atualizarDadosFirebase(dados) {
     atualizarGraficos(dados);
 }
 
+function atualizarEstadoFirebase(dados) {
+    if (dados.modo === 'auto' || dados.modo === 'manual') {
+        autoMode = dados.modo === 'auto';
+    }
+    if (typeof dados.bombaLigada === 'boolean') {
+        motorEstado = dados.bombaLigada ? 'on' : 'off';
+        atualizarUIMotor(motorEstado, autoMode);
+    }
+    if (comandoPendenteId && dados.ultimoComandoId === comandoPendenteId &&
+        dados.ultimoResultadoComando && dados.ultimoResultadoComando !== ultimoResultadoComandoExibido) {
+        ultimoResultadoComandoExibido = dados.ultimoResultadoComando;
+        showToast(dados.ultimoResultadoComando, dados.bloqueioSeguranca ? 'error' : 'info');
+        comandoPendenteId = '';
+        if (timeoutConfirmacaoComando) {
+            clearTimeout(timeoutConfirmacaoComando);
+            timeoutConfirmacaoComando = null;
+        }
+    }
+    atualizarUIModo();
+}
+
 // ============================================================
 // 6️⃣ FUNÇÕES DE CONTROLE DO MOTOR
 // ============================================================
@@ -480,102 +468,36 @@ function controlarMotor(comando) {
 
     // 🤖 Alternar para modo automático
     if (comando === 'auto') {
-        autoMode = true;
-        ultimoComandoAuto = null;  // Reseta para que automação avalie condições
-        atualizarUIModo();
-        showToast('🤖 Modo automático ativado!', 'success');
-        addAlert('Modo automático ativado', 'success');
-        registrarLog('motor', 'Modo automático ativado');
-        // Envia comando para microcontrolador
-        if (database) database.ref('comandos/motor').set({ modo: 'auto', timestamp: Date.now() });
+        enviarComandoMotor('auto');
         return;
     }
 
     // 🟢 Ligar motor MANUALMENTE
     if (comando === 'on') {
-        if (motorEstado === 'on') {
-            showToast('Motor já está ligado!', 'warning');
-            return;
-        }
-        // Limpar timeout anterior se existir
-        if (timeoutAutoDesliga) clearTimeout(timeoutAutoDesliga);
-        
-        motorEstado = 'on';
-        motorStartTime = Date.now();
-        atualizarUIMotor('on', false);
-        showToast('🟢 Motor ligado manualmente', 'success');
-        addAlert('Motor ligado manualmente', 'success');
-        registrarLog('motor', 'Motor ligado manualmente');
-        
-        // Envia comando para microcontrolador
-        if (database) database.ref('comandos/motor').set({ estado: 'on', modo: 'manual', timestamp: Date.now() });
-        
-        // Auto-desliga após 2 minutos (apenas em modo manual)
-        timeoutAutoDesliga = setTimeout(() => {
-            if (motorEstado === 'on' && !autoMode) {
-                controlarMotor('off');
-                showToast('Motor desligado automaticamente após 2 minutos!', 'info');
-                addAlert('Motor desligado automaticamente (limite de 2 minutos)', 'warning');
-            }
-        }, MOTOR_MAX_TIME);
+        enviarComandoMotor('on');
     }
     // 🔴 Desligar motor MANUALMENTE
     else if (comando === 'off') {
-        if (motorEstado === 'off') {
-            showToast('Motor já está desligado!', 'warning');
-            return;
-        }
-        // Limpar timeout
-        if (timeoutAutoDesliga) clearTimeout(timeoutAutoDesliga);
-        
-        motorEstado = 'off';
-        motorStartTime = 0;
-        atualizarUIMotor('off', false);
-        showToast('🔴 Motor desligado manualmente', 'info');
-        addAlert('Motor desligado manualmente', 'info');
-        registrarLog('motor', 'Motor desligado manualmente');
-        
-        // Envia comando para microcontrolador
-        if (database) database.ref('comandos/motor').set({ estado: 'off', modo: 'manual', timestamp: Date.now() });
+        enviarComandoMotor('off');
     }
 }
 
-/**
- * Aciona motor em modo AUTOMÁTICO
- * @param {string} comando - 'on' ou 'off'
- */
-function acionarMotorAutomatico(comando) {
-    // Limpar timeout anterior se existir
-    if (timeoutAutoDesliga) clearTimeout(timeoutAutoDesliga);
-    
-    if (comando === 'on') {
-        motorEstado = 'on';
-        motorStartTime = Date.now();
-        atualizarUIMotor('on', true);
-        addAlert('Solo seco! Irrigação automática ligada', 'warning');
-        registrarLog('motor', 'Automático: LIGADO por condição de solo seco');
-        
-        // Envia comando
-        if (database) database.ref('comandos/motor').set({ estado: 'on', modo: 'auto', timestamp: Date.now() });
-        
-        // Auto-desliga após 2 minutos (apenas em modo automático)
-        timeoutAutoDesliga = setTimeout(() => {
-            if (motorEstado === 'on' && autoMode) {
-                acionarMotorAutomatico('off');
-                addAlert('Motor desligado automaticamente após 2 minutos (Auto)', 'info');
-            }
-        }, MOTOR_MAX_TIME);
-    } 
-    else if (comando === 'off') {
-        motorEstado = 'off';
-        motorStartTime = 0;
-        atualizarUIMotor('off', true);
-        addAlert('Solo úmido! Irrigação automática desligada', 'success');
-        registrarLog('motor', 'Automático: DESLIGADO por condição de solo úmido');
-        
-        // Envia comando
-        if (database) database.ref('comandos/motor').set({ estado: 'off', modo: 'auto', timestamp: Date.now() });
+function enviarComandoMotor(acao) {
+    if (!database) {
+        showToast('Firebase indisponível', 'error');
+        return;
     }
+
+    const id = (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    comandoPendenteId = id;
+    if (timeoutConfirmacaoComando) clearTimeout(timeoutConfirmacaoComando);
+    timeoutConfirmacaoComando = setTimeout(() => {
+        if (comandoPendenteId === id) {
+            comandoPendenteId = '';
+            showToast('O ESP32 não confirmou o pedido dentro de 15 segundos.', 'warning');
+        }
+    }, 15000);
+    database.ref('comandos/motor').set({ id, acao });
 }
 
 /**
@@ -637,20 +559,9 @@ function atualizarUIModo() {
 function toggleAutoMode() {
     const toggle = document.getElementById('autoModeToggle');
     if (autoMode) {
-        autoMode = false;
-        toggle.classList.remove('active');
-        showToast('🔧 Modo manual ativado!', 'info');
-        addAlert('Modo manual ativado', 'info');
-        registrarLog('config', 'Modo manual ativado');
-        document.querySelector('.btn-control.on').disabled = false;
-        document.querySelector('.btn-control.off').disabled = false;
-        document.querySelector('.btn-control.on').style.opacity = '1';
-        document.querySelector('.btn-control.off').style.opacity = '1';
-        document.querySelector('.btn-control.auto').classList.remove('active');
-        atualizarUIModo();
-        if (database) database.ref('comandos/motor').set({ modo: 'manual', timestamp: Date.now() });
+        enviarComandoMotor('manual');
     } else {
-        controlarMotor('auto');
+        enviarComandoMotor('auto');
     }
 }
 
@@ -790,20 +701,20 @@ function atualizarGraficos(dados) {
     const hora = new Date().getHours();
     if (charts.mainChart) {
         charts.mainChart.data.datasets[0].data[hora] = dados.temperatura;
-        charts.mainChart.data.datasets[1].data[hora] = dados.humidade;
-        charts.mainChart.data.datasets[2].data[hora] = dados.solo;
+        charts.mainChart.data.datasets[1].data[hora] = dados.humidadeAr;
+        charts.mainChart.data.datasets[2].data[hora] = dados.soloRaw;
         charts.mainChart.update();
     }
     if (charts.tempChart && dados.temperatura) {
         charts.tempChart.data.datasets[0].data[hora] = dados.temperatura;
         charts.tempChart.update();
     }
-    if (charts.humChart && dados.humidade) {
-        charts.humChart.data.datasets[0].data[hora] = dados.humidade;
+    if (charts.humChart && dados.humidadeAr) {
+        charts.humChart.data.datasets[0].data[hora] = dados.humidadeAr;
         charts.humChart.update();
     }
-    if (charts.soilChart && dados.solo) {
-        charts.soilChart.data.datasets[0].data[hora] = dados.solo;
+    if (charts.soilChart && dados.soloRaw) {
+        charts.soilChart.data.datasets[0].data[hora] = dados.soloRaw;
         charts.soilChart.update();
     }
 }

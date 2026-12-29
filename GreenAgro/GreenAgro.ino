@@ -333,6 +333,7 @@ void publishState(bool force = false) {
   d["leituraAdcValida"] = adcValid;
   d["bloqueioSeguranca"] = locked;
   d["alerta"] = alertText;
+  d["ultimoComandoId"] = lastCommandId;
   d["ultimoResultadoComando"] = commandResult;
   d["wifiLigado"] = WiFi.status() == WL_CONNECTED;
   d["rssi"] = WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0;

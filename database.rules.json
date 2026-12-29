@@ -1,0 +1,20 @@
+{
+  "rules": {
+    ".read": true,
+    "comandos": {
+      "motor": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['id', 'acao']) && newData.child('id').isString() && newData.child('id').val().length > 0 && newData.child('acao').isString() && (newData.child('acao').val() === 'auto' || newData.child('acao').val() === 'manual' || newData.child('acao').val() === 'on' || newData.child('acao').val() === 'off' || newData.child('acao').val() === 'desbloquear')"
+      }
+    },
+    "estado": {
+      ".write": true
+    },
+    "telemetria": {
+      ".write": true
+    },
+    "logs": {
+      ".write": true
+    }
+  }
+}
