@@ -114,6 +114,13 @@ function fazerLogin() {
     } else {
         showToast('Código inválido! Use 1234', 'error');
     }
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || document.getElementById('login-screen').classList.contains('hidden')) return;
+        if (event.target === document.getElementById('username') || event.target === document.getElementById('access-code')) {
+            fazerLogin();
+        }
+    });
 }
 
 /**

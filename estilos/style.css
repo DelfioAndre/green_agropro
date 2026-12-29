@@ -45,14 +45,14 @@
 
     /* Cores de Fundo e Texto */
     --bg-primary: #ffffff;
-    --bg-secondary: #f9fafb;
+    --bg-secondary: #eef4ef;
     --text-primary: #1f2937;
     --text-secondary: #4b5563;
 
     /* Componentes Específicos */
     --card-bg: #ffffff;
-    --border-color: #e5e7eb;
-    --sidebar-width: 280px;
+    --border-color: #dde7df;
+    --sidebar-width: 300px;
 
     /* Transições Globais */
     transition: background-color 0.3s, color 0.3s;
@@ -664,28 +664,32 @@ body {
 .control-buttons {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-    margin: 20px 0;
+    gap: 10px;
+    margin: 14px 0;
 }
 
 /* Botão de controle individual */
 .btn-control {
-    padding: 15px;
-    border: none;
-    border-radius: 16px;
+    min-height: 54px;
+    padding: 9px 12px;
+    border: 1px solid rgba(221, 231, 223, 0.9);
+    border-radius: 13px;
     cursor: pointer;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    gap: 8px;
-    background: var(--gray-100);
+    justify-content: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.72);
     color: var(--text-primary);
-    transition: all 0.3s;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
 }
 
 .btn-control .ui-icon {
-    width: 20px;
-    height: 20px;
+    width: 17px;
+    height: 17px;
 }
 
 /* Estados ativo dos botões */
@@ -1052,8 +1056,10 @@ body {
 }
 
 #login-screen {
-    align-items: flex-start;
+    align-items: center;
+    justify-content: center;
     overflow-y: auto;
+    padding: clamp(16px, 4vw, 40px);
     background:
         radial-gradient(ellipse at 12% 18%, rgba(189, 211, 154, 0.2), transparent 34%),
         radial-gradient(ellipse at 88% 84%, rgba(204, 171, 119, 0.14), transparent 32%),
@@ -1061,13 +1067,15 @@ body {
 }
 
 .login-card {
-    margin-block: auto;
-    max-width: 430px;
+    margin: auto;
+    width: min(100%, 460px);
+    max-width: 460px;
     padding: 38px 40px;
     border: 1px solid rgba(255, 255, 255, 0.72);
-    border-radius: 24px;
-    background: rgba(255, 254, 249, 0.97);
-    box-shadow: 0 24px 70px rgba(15, 36, 25, 0.28);
+    border-radius: 26px;
+    background: rgba(255, 254, 249, 0.94);
+    box-shadow: 0 24px 70px rgba(15, 36, 25, 0.24);
+    backdrop-filter: blur(14px);
 }
 
 .login-logo {
@@ -1075,12 +1083,47 @@ body {
 }
 
 .login-logo .logo-img {
-    width: 128px;
-    height: 128px;
-    margin-bottom: 15px;
+    width: 160px;
+    height: 160px;
+    margin-bottom: 16px;
     padding: 12px;
     border-radius: 50%;
-    background: #f1f5e9;
+    background: rgba(241, 245, 233, 0.92);
+    box-shadow: 0 8px 24px rgba(41, 58, 47, 0.09);
+}
+
+@media (min-width: 769px) {
+    .login-card {
+        display: grid;
+        grid-template-columns: minmax(280px, 0.95fr) minmax(300px, 1.05fr);
+        align-items: center;
+        gap: 42px;
+        width: min(92vw, 760px);
+        max-width: 760px;
+    }
+
+    .login-logo {
+        margin: 0;
+        text-align: center;
+    }
+
+    .login-logo h1,
+    .login-logo p {
+        text-align: center;
+    }
+
+    .login-logo .logo-img {
+        margin: 0 auto;
+    }
+
+    .login-logo h1 {
+        margin: 16px 0 8px;
+    }
+
+    .login-form {
+        padding-left: 42px;
+        border-left: 1px solid var(--border-color);
+    }
 }
 
 .login-logo h1 {
@@ -1105,6 +1148,31 @@ body {
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
+.password-field {
+    position: relative;
+}
+
+.password-field input {
+    padding-right: 48px;
+}
+
+.toggle-password-btn {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    padding: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--gray-500);
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.toggle-password-btn:hover,
+.toggle-password-btn:focus-visible {
+    color: var(--primary);
+}
+
 .form-group input:focus {
     border-color: var(--primary-light);
     background: #fff;
@@ -1121,6 +1189,18 @@ body {
 .btn-login {
     border-radius: 12px;
     box-shadow: 0 7px 16px rgba(50, 99, 76, 0.17);
+}
+
+.btn-login:active {
+    transform: translateY(1px);
+    box-shadow: 0 4px 10px rgba(50, 99, 76, 0.15);
+}
+
+.btn-login:focus-visible,
+.form-group input:focus-visible,
+.toggle-password-btn:focus-visible {
+    outline: 3px solid rgba(108, 212, 179, 0.34);
+    outline-offset: 2px;
 }
 
 .btn-login:hover,
@@ -1143,7 +1223,7 @@ body {
 }
 
 .sidebar-logo {
-    margin-bottom: 34px;
+    margin-bottom: 38px;
 }
 
 .sidebar-logo .logo-img {
@@ -1153,12 +1233,14 @@ body {
 }
 
 .nav-item {
-    margin-bottom: 7px;
+    margin-bottom: 9px;
     transition: background-color 0.2s, transform 0.2s;
 }
 
 .nav-item a {
-    border-radius: 12px;
+    min-height: 48px;
+    padding: 13px 16px;
+    border-radius: 14px;
     color: rgba(255, 255, 255, 0.82);
     font-weight: 500;
     transition: color 0.2s, background-color 0.2s;
@@ -1175,7 +1257,7 @@ body {
 }
 
 .nav-item.active a {
-    box-shadow: inset 3px 0 #bad398;
+    box-shadow: inset 3px 0 #bad398, 0 5px 16px rgba(14, 35, 24, 0.08);
 }
 
 .main-content {
@@ -1184,8 +1266,10 @@ body {
 
 .content-header {
     padding: 22px 26px;
+    background: var(--card-bg);
     border-radius: 18px;
-    box-shadow: 0 5px 20px rgba(41, 58, 47, 0.035);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 6px 24px rgba(41, 58, 47, 0.055);
 }
 
 .page-title h1 {
@@ -1231,7 +1315,10 @@ body {
 .sensor-card {
     position: relative;
     overflow: hidden;
-    padding: 23px;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.78);
+    border-color: rgba(221, 231, 223, 0.72);
+    box-shadow: 0 4px 18px rgba(41, 58, 47, 0.035);
     transition: transform 0.2s, box-shadow 0.2s;
 }
 
@@ -1254,11 +1341,23 @@ body {
     gap: 13px;
 }
 
+.card-header h3 {
+    color: var(--text-primary);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.card-header small {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
 .card-icon {
-    width: 52px;
-    height: 52px;
-    border-radius: 15px;
-    font-size: 23px;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    font-size: 21px;
+    opacity: 0.88;
 }
 
 .card-icon.temperature {
@@ -1274,17 +1373,25 @@ body {
 }
 
 .sensor-value {
-    margin-bottom: 14px;
+    margin: 18px 0 12px;
+    color: var(--text-primary);
+    font-size: 30px;
+    font-weight: 650;
     letter-spacing: -0.045em;
 }
 
 .progress-bar {
-    height: 7px;
-    background: var(--gray-100);
+    height: 5px;
+    background: rgba(221, 231, 223, 0.72);
 }
 
 .progress-fill {
     background: linear-gradient(90deg, var(--accent), var(--primary));
+}
+
+.sensor-status {
+    margin-top: 10px;
+    font-size: 12px;
 }
 
 .chart-card,
@@ -1406,12 +1513,22 @@ body {
 
 @media (max-width: 768px) {
     .login-card {
-        padding: 30px 24px;
+        padding-left: clamp(2px, 1.2vw, 6px);
+        padding-right: clamp(2px, 1.2vw, 6px);
     }
 
     .login-logo .logo-img {
-        width: 108px;
-        height: 108px;
+        width: clamp(112px, 34vw, 140px);
+        height: clamp(112px, 34vw, 140px);
+    }
+
+    .login-logo h1 {
+        font-size: clamp(18px, 5.5vw, 23px);
+    }
+
+    .form-group input,
+    .btn-login {
+        min-height: 48px;
     }
 
     .main-content {

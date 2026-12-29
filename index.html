@@ -51,7 +51,7 @@
             <!-- Seção de branding e logo -->
             <div class="login-logo">
                 <!-- Logo da empresa (arquivo PNG no diretório raiz) -->
-                <img src="logo.png" alt="Green Agro Commodities" class="logo-img">
+                <img src="img/logo1.png" alt="Green Agro Commodities" class="logo-img">
                 <!-- Nome da company -->
                 <h1>GREEN AGRO COMMODITIES, LIMITADA</h1>
                 <!-- Slogan da empresa -->
@@ -59,20 +59,21 @@
             </div>
             
             <!-- ========== FORMULÁRIO DE LOGIN ========== -->
-            <!-- Campo de entrada: nome de usuário -->
-            <div class="form-group"><label><i data-lucide="user-round" class="ui-icon" aria-hidden="true"></i> Nome do Usuário</label><input type="text" id="username" value="admin"></div>
-            <!-- Campo de entrada: código de acesso/senha com toggle de visibilidade -->
-            <div class="form-group">
-                <label><i data-lucide="lock" class="ui-icon" aria-hidden="true"></i> Código de Acesso</label>
-                <div style="position: relative;">
-                    <input type="password" id="access-code" value="1234">
-                    <!-- Botão para mostrar/esconder senha -->
-                    <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility()" aria-label="Mostrar código" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--gray-500); font-size: 18px;"><i data-lucide="eye" class="ui-icon" id="togglePasswordIcon" aria-hidden="true"></i></button>
+            <div class="login-form">
+                <!-- Campo de entrada: nome de usuário -->
+                <div class="form-group"><label for="username"><i data-lucide="user-round" class="ui-icon" aria-hidden="true"></i> Nome do Usuário</label><input type="text" id="username" value="admin" autocomplete="username"></div>
+                <!-- Campo de entrada: código de acesso/senha com toggle de visibilidade -->
+                <div class="form-group">
+                    <label for="access-code"><i data-lucide="lock" class="ui-icon" aria-hidden="true"></i> Código de Acesso</label>
+                    <div class="password-field">
+                        <input type="password" id="access-code" value="1234" autocomplete="current-password">
+                        <!-- Botão para mostrar/esconder senha -->
+                        <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility()" aria-label="Mostrar código"><i data-lucide="eye" class="ui-icon" id="togglePasswordIcon" aria-hidden="true"></i></button>
+                    </div>
                 </div>
-                <small style="color: gray; display: block; margin-top: 5px;">Código: ****</small>
+                <!-- Botão para enviar credenciais de login -->
+                <button class="btn-login" onclick="fazerLogin()"><i data-lucide="log-in" class="ui-icon" aria-hidden="true"></i> Entrar</button>
             </div>
-            <!-- Botão para enviar credenciais de login -->
-            <button class="btn-login" onclick="fazerLogin()"><i data-lucide="log-in" class="ui-icon" aria-hidden="true"></i> Entrar</button>
         </div>
     </div>
 
