@@ -112,7 +112,7 @@ function fazerLogin() {
             if (overlay) overlay.style.display = 'none';
         }, 1000);
     } else {
-        showToast('Código inválido! Use 1234', 'error');
+        showToast('Senha incorreta', 'error');
     }
 
     document.addEventListener('keydown', (event) => {

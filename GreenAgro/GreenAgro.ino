@@ -37,10 +37,10 @@
 #include <time.h>
 
 // -------------------- CONFIGURAÇÃO --------------------
-const char* WIFI_SSID = "COLOCA_AQUI_O_WIFI";
-const char* WIFI_PASSWORD = "COLOCA_AQUI_A_PASSWORD";
+const char* WIFI_SSID = "Home-Nation";
+const char* WIFI_PASSWORD = "ovvx2646Ds.c";
 const char* FIREBASE_HOST = "https://terraflow-iot-default-rtdb.firebaseio.com";
-const char* FIREBASE_AUTH = ""; // Token, se as regras Firebase exigirem.
+const char* FIREBASE_AUTH = "";  // Token, se as regras Firebase exigirem.
 
 constexpr uint8_t DHT_PIN = 4;
 constexpr uint8_t WATER_PIN = 35;
@@ -72,8 +72,12 @@ DHT dht(DHT_PIN, DHT_TYPE);
 Preferences prefs;
 WiFiClientSecure tls;
 
-enum Mode { MANUAL_MODE, AUTO_MODE };
-enum Soil { SOIL_UNKNOWN, SOIL_DRY, SOIL_WET, SOIL_BETWEEN };
+enum Mode { MANUAL_MODE,
+            AUTO_MODE };
+enum Soil { SOIL_UNKNOWN,
+            SOIL_DRY,
+            SOIL_WET,
+            SOIL_BETWEEN };
 
 Mode mode = MANUAL_MODE;
 Soil soil = SOIL_UNKNOWN;
@@ -104,7 +108,9 @@ String lastCommandId;
 String alertText;
 String commandResult = "A aguardar comandos";
 
-const char* modeText() { return mode == AUTO_MODE ? "automatico" : "manual"; }
+const char* modeText() {
+  return mode == AUTO_MODE ? "automatico" : "manual";
+}
 const char* soilText() {
   if (soil == SOIL_DRY) return "seco";
   if (soil == SOIL_WET) return "humido";
@@ -127,7 +133,7 @@ bool firebase(const char* method, const String& path,
 
   HTTPClient http;
   http.setTimeout(HTTP_TIMEOUT_MS);
-  tls.setInsecure(); // Apenas protótipo; instalar CA certificate em produção.
+  tls.setInsecure();  // Apenas protótipo; instalar CA certificate em produção.
 
   if (!http.begin(tls, makeUrl(path))) return false;
   http.addHeader("Content-Type", "application/json");
@@ -242,7 +248,9 @@ int readWaterMedian() {
   for (uint8_t i = 0; i < N - 1; i++) {
     for (uint8_t j = i + 1; j < N; j++) {
       if (a[j] < a[i]) {
-        int x = a[i]; a[i] = a[j]; a[j] = x;
+        int x = a[i];
+        a[i] = a[j];
+        a[j] = x;
       }
     }
   }
@@ -427,7 +435,7 @@ void connectWifi() {
 void setup() {
   Serial.begin(115200);
   pinMode(RELAY_PIN, OUTPUT);
-  digitalWrite(RELAY_PIN, RELAY_OFF_LEVEL); // Estado seguro no arranque.
+  digitalWrite(RELAY_PIN, RELAY_OFF_LEVEL);  // Estado seguro no arranque.
   pinMode(WATER_PIN, INPUT);
   analogReadResolution(12);
   analogSetPinAttenuation(WATER_PIN, ADC_11db);
@@ -438,7 +446,7 @@ void setup() {
   locked = prefs.getBool("locked", false);
   alertText = prefs.getString("alert", "");
 
-  mode = MANUAL_MODE; // Arranque sempre em MANUAL.
+  mode = MANUAL_MODE;  // Arranque sempre em MANUAL.
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   lastWifiAt = millis();
