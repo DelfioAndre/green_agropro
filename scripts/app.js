@@ -59,6 +59,8 @@ let timeoutAutoDesliga = null;        // ID do timeout de auto-desligamento
 let ultimoResultadoComandoExibido = '';
 let comandoPendenteId = '';
 let timeoutConfirmacaoComando = null;
+let bloqueioSegurancaAtivo = false;
+let acaoAposDesbloqueio = '';
 
 // 📊 Sensores
 let lastUpdateTime = 0;               // Última vez que dados foram recebidos
@@ -440,6 +442,7 @@ function atualizarDadosFirebase(dados) {
 }
 
 function atualizarEstadoFirebase(dados) {
+    bloqueioSegurancaAtivo = dados.bloqueioSeguranca === true;
     if (dados.modo === 'auto' || dados.modo === 'manual') {
         autoMode = dados.modo === 'auto';
     }
@@ -450,7 +453,22 @@ function atualizarEstadoFirebase(dados) {
     if (comandoPendenteId && dados.ultimoComandoId === comandoPendenteId &&
         dados.ultimoResultadoComando && dados.ultimoResultadoComando !== ultimoResultadoComandoExibido) {
         ultimoResultadoComandoExibido = dados.ultimoResultadoComando;
-        showToast(dados.ultimoResultadoComando, dados.bloqueioSeguranca ? 'error' : 'info');
+        const tipoResultado = dados.bloqueioSeguranca ? 'error' : 'info';
+        showToast(dados.ultimoResultadoComando, tipoResultado);
+        addAlert(dados.ultimoResultadoComando, tipoResultado);
+        const motorStatusBar = document.getElementById('motorStatusBar');
+        if (motorStatusBar) motorStatusBar.title = dados.ultimoResultadoComando;
+        if (acaoAposDesbloqueio && dados.ultimoResultadoComando.startsWith('Desbloqueado')) {
+            const proximaAcao = acaoAposDesbloqueio;
+            acaoAposDesbloqueio = '';
+            comandoPendenteId = '';
+            if (timeoutConfirmacaoComando) {
+                clearTimeout(timeoutConfirmacaoComando);
+                timeoutConfirmacaoComando = null;
+            }
+            enviarComandoMotor(proximaAcao);
+            return;
+        }
         comandoPendenteId = '';
         if (timeoutConfirmacaoComando) {
             clearTimeout(timeoutConfirmacaoComando);
@@ -475,13 +493,14 @@ function controlarMotor(comando) {
         return;
     }
 
-    function alternarMotor() {
-        controlarMotor(motorEstado === 'on' ? 'off' : 'on');
-    }
-
     // 🤖 Alternar para modo automático
     if (comando === 'auto') {
-        enviarComandoMotor('auto');
+        if (bloqueioSegurancaAtivo) {
+            acaoAposDesbloqueio = 'auto';
+            enviarComandoMotor('desbloquear');
+        } else {
+            enviarComandoMotor('auto');
+        }
         return;
     }
 
@@ -493,6 +512,10 @@ function controlarMotor(comando) {
     else if (comando === 'off') {
         enviarComandoMotor('off');
     }
+}
+
+function alternarMotor() {
+    controlarMotor(motorEstado === 'on' ? 'off' : 'on');
 }
 
 function enviarComandoMotor(acao) {
@@ -507,10 +530,20 @@ function enviarComandoMotor(acao) {
     timeoutConfirmacaoComando = setTimeout(() => {
         if (comandoPendenteId === id) {
             comandoPendenteId = '';
+            acaoAposDesbloqueio = '';
             showToast('O ESP32 não confirmou o pedido dentro de 15 segundos.', 'warning');
         }
     }, 15000);
-    database.ref('comandos/motor').set({ id, acao });
+    database.ref('comandos/motor').set({ id, acao })
+        .catch(error => {
+            if (comandoPendenteId === id) comandoPendenteId = '';
+            if (timeoutConfirmacaoComando) {
+                clearTimeout(timeoutConfirmacaoComando);
+                timeoutConfirmacaoComando = null;
+            }
+            console.error('Erro ao enviar comando:', error);
+            showToast('Não foi possível enviar o pedido ao Firebase.', 'error');
+        });
 }
 
 /**
@@ -572,11 +605,15 @@ function atualizarUIModo() {
  * Alterna entre modo automático e manual
  */
 function toggleAutoMode() {
-    const toggle = document.getElementById('autoModeToggle');
     if (autoMode) {
         enviarComandoMotor('manual');
     } else {
-        enviarComandoMotor('auto');
+        if (bloqueioSegurancaAtivo) {
+            acaoAposDesbloqueio = 'auto';
+            enviarComandoMotor('desbloquear');
+        } else {
+            enviarComandoMotor('auto');
+        }
     }
 }
 
