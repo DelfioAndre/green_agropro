@@ -663,9 +663,31 @@ body {
 /* Grid de botões de controle */
 .control-buttons {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
     margin: 14px 0;
+}
+
+.motor-toggle {
+    flex-direction: row;
+    min-height: 54px;
+}
+
+.motor-toggle.on {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+}
+
+.motor-toggle.off {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+}
+
+.motor-toggle:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
 }
 
 /* Botão de controle individual */

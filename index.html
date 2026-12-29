@@ -29,6 +29,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <!-- Firebase Cloud Messaging: Notificações push -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
+    <!-- Firebase Analytics: Métricas de utilização -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-analytics-compat.js"></script>
     
     <!-- ========== MAPAS ========== -->
     <!-- Leaflet CSS: Framework para mapas interativos -->
@@ -188,10 +190,10 @@
                     <h3>Controle de Irrigação</h3>
                     <!-- Botões de controle do motor (ligado por padrão bloqueados) -->
                     <div class="control-buttons">
-                        <!-- Botão para ligar o motor -->
-                        <button class="btn-control on" onclick="controlarMotor('on')" disabled><i data-lucide="play" class="ui-icon" aria-hidden="true"></i> Ligar</button>
-                        <!-- Botão para desligar o motor -->
-                        <button class="btn-control off" onclick="controlarMotor('off')" disabled><i data-lucide="square" class="ui-icon" aria-hidden="true"></i> Desligar</button>
+                        <button class="btn-control motor-toggle" id="motorToggle" onclick="alternarMotor()" disabled aria-pressed="false" aria-label="Ligar motor">
+                            <i data-lucide="power" class="ui-icon" aria-hidden="true"></i>
+                            <span class="motor-toggle-label">Ligar</span>
+                        </button>
                         <!-- Botão para ativar modo automático -->
                         <button class="btn-control auto" onclick="controlarMotor('auto')" disabled><i data-lucide="refresh-cw" class="ui-icon" aria-hidden="true"></i> Auto</button>
                     </div>

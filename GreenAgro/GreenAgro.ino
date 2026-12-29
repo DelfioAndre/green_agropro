@@ -384,7 +384,14 @@ void handleCommand(const String& json) {
 
   String id = d["id"] | "";
   String action = d["acao"] | "";
-  if (!id.length() || !action.length() || id == lastCommandId) return;
+  if (!id.length() || !action.length()) return;
+
+  if (id == lastCommandId) {
+    commandResult = "Comando já processado pelo ESP32";
+    publishState(true);
+    firebase("DELETE", "/comandos/motor.json", "");
+    return;
+  }
 
   if (action == "auto") {
     goAuto();
@@ -412,6 +419,7 @@ void handleCommand(const String& json) {
   lastCommandId = id;
   prefs.putString("lastcmd", id);
   publishState(true);
+  firebase("DELETE", "/comandos/motor.json", "");
 }
 
 void pollCommand() {

@@ -17,7 +17,8 @@ const firebaseConfig = {
     projectId: "terraflow-iot",
     storageBucket: "terraflow-iot.firebasestorage.app",
     messagingSenderId: "587013523936",
-    appId: "1:587013523936:web:c96773b6ee7621835c0385"
+    appId: "1:587013523936:web:c96773b6ee7621835c0385",
+    measurementId: "G-MB35XTLT4Z"
 };
 
 // 🔑 Chaves API externas
@@ -44,7 +45,7 @@ function setSensorValue(id, value) {
 // ============================================================
 
 // 🌐 Firebase
-let database, messaging;
+let database, messaging, analytics;
 
 // 👤 Usuário
 let usuarioAtual = '';
@@ -231,6 +232,7 @@ function iniciarFirebase() {
         firebase.initializeApp(firebaseConfig);
         database = firebase.database();
         messaging = firebase.messaging();
+        analytics = firebase.analytics();
         console.log('✅ Firebase conectado');
 
         database.ref('estado').on('value', (snapshot) => {
@@ -473,6 +475,10 @@ function controlarMotor(comando) {
         return;
     }
 
+    function alternarMotor() {
+        controlarMotor(motorEstado === 'on' ? 'off' : 'on');
+    }
+
     // 🤖 Alternar para modo automático
     if (comando === 'auto') {
         enviarComandoMotor('auto');
@@ -530,19 +536,22 @@ function atualizarUIMotor(estado, isAuto = false) {
     bar.innerHTML = `${renderIcon(icon)} Motor ${statusText.toUpperCase()} ${modoText}`;
     bar.style.background = bgColor;
     
-    // Atualiza botões
-    document.querySelectorAll('.btn-control').forEach(btn => btn.classList.remove('active'));
-    if (estado === 'on') {
-        document.querySelector('.btn-control.on')?.classList.add('active');
-    } else {
-        document.querySelector('.btn-control.off')?.classList.add('active');
+    const motorToggle = document.getElementById('motorToggle');
+    if (motorToggle) {
+        const ligado = estado === 'on';
+        motorToggle.classList.toggle('active', ligado);
+        motorToggle.classList.toggle('on', !ligado);
+        motorToggle.classList.toggle('off', ligado);
+        motorToggle.setAttribute('aria-pressed', String(ligado));
+        motorToggle.setAttribute('aria-label', ligado ? 'Desligar motor' : 'Ligar motor');
+        const label = motorToggle.querySelector('.motor-toggle-label');
+        if (label) label.textContent = ligado ? 'Desligar' : 'Ligar';
     }
 }
 
 function atualizarUIModo() {
     const indisponivel = esp32Offline || lastUpdateTime === 0;
-    const btnOn = document.querySelector('.btn-control.on');
-    const btnOff = document.querySelector('.btn-control.off');
+    const motorToggle = document.getElementById('motorToggle');
     const btnAuto = document.querySelector('.btn-control.auto');
     const toggleAuto = document.getElementById('autoModeToggle');
 
@@ -553,11 +562,10 @@ function atualizarUIModo() {
         btnAuto.style.opacity = indisponivel ? '0.5' : '1';
     }
 
-    [btnOn, btnOff].forEach(btn => {
-        if (!btn) return;
-        btn.disabled = indisponivel || autoMode;
-        btn.style.opacity = btn.disabled ? '0.5' : '1';
-    });
+    if (motorToggle) {
+        motorToggle.disabled = indisponivel || autoMode || Boolean(comandoPendenteId);
+        motorToggle.style.opacity = motorToggle.disabled ? '0.5' : '1';
+    }
 }
 
 /**
@@ -730,6 +738,10 @@ function atualizarGraficos(dados) {
  * Inicializa gráficos do dashboard
  */
 function iniciarGraficos() {
+    Object.values(charts).forEach(chart => {
+        if (chart && typeof chart.destroy === 'function') chart.destroy();
+    });
+
     const labels = Array.from({ length: 24 }, (_, i) => i + ':00');
     const theme = getChartTheme();
     const createDataset = (label, data, color, fill, yAxisID) => ({
@@ -1095,8 +1107,8 @@ function iniciarDashboard() {
     setTimeout(carregarLogs, 2000);
     
     // Configura estado inicial
-    document.querySelector('.btn-control.on').disabled = false;
-    document.querySelector('.btn-control.off').disabled = false;
+    const motorToggleInicial = document.getElementById('motorToggle');
+    if (motorToggleInicial) motorToggleInicial.disabled = false;
     document.querySelector('.btn-control.auto').disabled = false;
     autoMode = false;
     document.getElementById('autoModeToggle').classList.remove('active');
